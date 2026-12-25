@@ -25,10 +25,8 @@ Russian; English messages are planned for 0.2.0.
 ## Where it came from
 
 Two mistakes on a live server, each of them a day or two of noise in the on-call
-channel. Full write-ups:
-[0003](https://github.com/RealNikiHere/niki-prod/blob/main/docs/postmortems/0003-2026-11-24-alert-stuck-firing.md)
-and
-[0004](https://github.com/RealNikiHere/niki-prod/blob/main/docs/postmortems/0004-2026-11-24-planned-outage-alert-storm.md).
+channel. The full write-ups are kept in a private repository; the rules
+themselves are reproduced below.
 
 **1. `up{job="node"} == 0` with `noDataState: Alerting`.** While the server is
 healthy, this expression returns not zero but **nothing**: the `up=1` series is
