@@ -62,7 +62,7 @@ CHANGELOG = ROOT / "CHANGELOG.md"
 FIXTURES = ROOT / "tests" / "fixtures"
 DIST = ROOT / "dist"
 
-ALL_CODES = {f"GAL{number:03d}" for number in range(1, 14)}
+ALL_CODES = {f"GAL{number:03d}" for number in range(1, 16)}
 
 
 # --- helpers ---------------------------------------------------------------
@@ -144,7 +144,48 @@ def document_with_all_codes() -> dict:
     }
     # GAL013: interval группы не разбирается как длительность Grafana
     group_two = {"name": "g2", "interval": "1.5s", "rules": [build_rule(uid="g13", title="GAL013")]}
-    return {"groups": [group_one, group_two]}
+    # GAL014/GAL015 требуют живой Grafana: uid datasource не найден, правило
+    # под ночным mute timing (warning) и правило под круглосуточным (error).
+    live_rule = build_rule(
+        uid="g14",
+        title="GAL014",
+        labels={"severity": "critical"},
+        data=[{"refId": "A", "datasourceUid": "missing", "model": {"expr": "up", "refId": "A"}}],
+    )
+    group_live = {"name": "g3", "interval": "1m", "rules": [live_rule]}
+    return {"groups": [group_one, group_two, group_live]}
+
+
+def live_state():
+    """Живая Grafana для GAL014/GAL015: один datasource, два mute timing."""
+    from grafana_alert_lint.live import LiveState
+
+    live = LiveState()
+    live.datasource_uids = {"prometheus"}
+    live.mute_timings = {
+        "night": [
+            {
+                "weekdays": ["monday"],
+                "times": [{"start_time": "23:00", "end_time": "24:00"}],
+            }
+        ],
+        "all-day": [{}],
+    }
+    live.routes = [
+        {
+            "matchers": ['severity="warning"'],
+            "object_matchers": [],
+            "mute_time_intervals": ["night"],
+            "continue": False,
+        },
+        {
+            "matchers": ['severity="critical"'],
+            "object_matchers": [],
+            "mute_time_intervals": ["all-day"],
+            "continue": False,
+        },
+    ]
+    return live
 
 
 def codes_of(findings) -> set[str]:
@@ -269,7 +310,7 @@ def test_finding_and_lint_state_are_the_exported_objects():
 
 def test_lint_document_signature_is_keyword_only_and_quiet_by_default():
     params = inspect.signature(lint_document).parameters
-    assert list(params) == ["doc", "path", "state", "opinionated"]
+    assert list(params) == ["doc", "path", "state", "opinionated", "live"]
     assert params["doc"].default is inspect.Parameter.empty
     assert params["path"].default == "<memory>", "path должен иметь дефолт для lint в памяти"
     assert params["state"].kind is inspect.Parameter.KEYWORD_ONLY
@@ -279,7 +320,7 @@ def test_lint_document_signature_is_keyword_only_and_quiet_by_default():
 
 def test_lint_path_signature_is_keyword_only_and_quiet_by_default():
     params = inspect.signature(linter.lint_path).parameters
-    assert list(params) == ["path", "state", "max_bytes", "opinionated"]
+    assert list(params) == ["path", "state", "max_bytes", "opinionated", "live"]
     for name in ("state", "max_bytes", "opinionated"):
         assert params[name].kind is inspect.Parameter.KEYWORD_ONLY, name
     assert params["state"].default is None
@@ -290,7 +331,7 @@ def test_lint_path_signature_is_keyword_only_and_quiet_by_default():
 
 def test_lint_rule_signature_is_keyword_only_and_quiet_by_default():
     params = inspect.signature(linter.lint_rule).parameters
-    assert list(params) == ["rule", "path", "group", "index", "group_interval", "opinionated"]
+    assert list(params) == ["rule", "path", "group", "index", "group_interval", "opinionated", "live"]
     assert params["rule"].kind is inspect.Parameter.POSITIONAL_OR_KEYWORD
     for name in ("path", "group", "index", "group_interval"):
         assert params[name].kind is inspect.Parameter.KEYWORD_ONLY, name
@@ -452,12 +493,16 @@ def test_documented_codes_are_exactly_the_emitted_ones():
 
 
 def test_every_documented_code_can_actually_be_raised():
-    findings = lint_document(document_with_all_codes(), "doc.yml", opinionated=True)
+    findings = lint_document(
+        document_with_all_codes(), "doc.yml", opinionated=True, live=live_state()
+    )
     assert codes_of(findings) == ALL_CODES, sorted(ALL_CODES - codes_of(findings))
 
 
 def test_levels_match_readme_table():
-    findings = lint_document(document_with_all_codes(), "doc.yml", opinionated=True)
+    findings = lint_document(
+        document_with_all_codes(), "doc.yml", opinionated=True, live=live_state()
+    )
     produced: dict[str, set[str]] = {}
     for finding in findings:
         produced.setdefault(finding.code, set()).add(finding.level)

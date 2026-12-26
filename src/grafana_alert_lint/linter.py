@@ -27,6 +27,12 @@ GAL010  warning  нет `execErrState` или значение неизвест�
 GAL011  warning  `for` короче интервала группы — дебаунс меньше шага оценки
 GAL012  error    у правила нет ни `uid`, ни `title` — его нельзя ни найти, ни замьютить
 GAL013  error    `interval` группы не разбирается как длительность Grafana
+GAL014  error    (живая Grafana) правило ссылается на datasource uid, которого
+                 в Grafana нет: запросы правила молчат
+GAL015  warning  (живая Grafana) уведомления правила попадают под mute timing
+                 из политики и молчат часть времени
+GAL015  error    (живая Grafana) уведомления заглушены круглосуточно или
+                 политика ссылается на отсутствующий mute timing
 
 GAL002, GAL004, GAL008, GAL009, GAL010 и GAL011 — вкусовые: они не про
 поломку провижининга, а про качество алертинга, поэтому по умолчанию молчат и
@@ -43,6 +49,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+
+from .live import LiveState, datasource_refs, format_hours, mute_coverage_minutes, rule_mute_timings
 
 LEVEL_ERROR = "error"
 LEVEL_WARNING = "warning"
@@ -262,10 +270,12 @@ def lint_rule(
     index: int,
     group_interval: float | None,
     opinionated: bool = False,
+    live: LiveState | None = None,
 ) -> list[Finding]:
     """Проверяет одно правило и возвращает найденные проблемы.
 
     `opinionated` включает вкусовые проверки из `STYLE_CHECKS`.
+    `live` включает проверки против живой Grafana (GAL014, GAL015).
     """
     name = _label(rule, index)
     findings: list[Finding] = []
@@ -401,6 +411,59 @@ def lint_rule(
     if not has_uid and not has_title:
         add("GAL012", LEVEL_ERROR, "нет ни uid, ни title — правило нельзя найти или замьютить")
 
+    if live is not None:
+        missing_ds = [uid for uid in datasource_refs(rule) if uid not in live.datasource_uids]
+        if missing_ds:
+            known = ", ".join(sorted(live.datasource_uids)) or "нет ни одного"
+            add(
+                "GAL014",
+                LEVEL_ERROR,
+                f"datasource uid {missing_ds[0]!r} не найден в Grafana (есть: {known}) — "
+                "запросы правила не выполнятся и алерт промолчит",
+            )
+
+        rule_labels = {
+            str(key): str(value)
+            for key, value in (labels.items() if isinstance(labels, dict) else [])
+            if isinstance(key, str) and isinstance(value, (str, int, float))
+        }
+        rule_labels.setdefault("alertname", str(rule.get("title") or rule.get("uid") or name))
+        # GAL015 смотрим по всем меткам, которые есть у правила; маршрут, чей
+        # матчер ссылается на отсутствующую метку, просто не совпадёт.
+        muted_by = rule_mute_timings(rule_labels, live)
+        if muted_by:
+            known_intervals: list[dict[str, Any]] = []
+            unknown: list[str] = []
+            for timing_name in muted_by:
+                if timing_name in live.mute_timings:
+                    known_intervals.extend(live.mute_timings[timing_name])
+                else:
+                    unknown.append(timing_name)
+            if unknown:
+                add(
+                    "GAL015",
+                    LEVEL_WARNING,
+                    f"политика уведомлений ссылается на mute timing {unknown[0]!r}, "
+                    "которого нет в Grafana — правило молчит по ошибке конфигурации",
+                )
+            if known_intervals:
+                cover = mute_coverage_minutes(known_intervals)
+                timings = ", ".join(repr(t) for t in muted_by if t not in unknown)
+                if cover >= 7 * 24 * 60:
+                    add(
+                        "GAL015",
+                        LEVEL_ERROR,
+                        f"уведомления правила заглушены круглосуточно mute timing {timings} — "
+                        "сообщение не придёт никогда, пока правило под ним",
+                    )
+                else:
+                    add(
+                        "GAL015",
+                        LEVEL_WARNING,
+                        f"правило попадает под mute timing {timings}: уведомления молчат "
+                        f"{format_hours(cover)} в неделю из 168",
+                    )
+
     if not opinionated:
         findings = [finding for finding in findings if finding.code not in STYLE_CHECKS]
     return findings
@@ -412,6 +475,7 @@ def lint_document(
     *,
     state: LintState | None = None,
     opinionated: bool = False,
+    live: LiveState | None = None,
 ) -> list[Finding]:
     """Проверяет один YAML-документ с группами правил.
 
@@ -518,6 +582,7 @@ def lint_document(
                     index=index,
                     group_interval=interval,
                     opinionated=opinionated,
+                    live=live,
                 )
             )
     return findings
@@ -541,6 +606,7 @@ def lint_path(
     state: LintState | None = None,
     max_bytes: int | None = DEFAULT_MAX_FILE_BYTES,
     opinionated: bool = False,
+    live: LiveState | None = None,
 ) -> list[Finding]:
     """Проверяет один файл (в нём может быть несколько YAML-документов).
 
@@ -577,7 +643,9 @@ def lint_path(
         # целиком лежать в памяти как список, а глубоко вложенный YAML даёт
         # RecursionError, а не YAMLError.
         for doc in yaml.safe_load_all(text):
-            findings.extend(lint_document(doc, str(path), state=state, opinionated=opinionated))
+            findings.extend(
+                lint_document(doc, str(path), state=state, opinionated=opinionated, live=live)
+            )
     except (yaml.YAMLError, RecursionError) as exc:
         raise LintError(f"{path}: YAML не разбирается: {exc}", findings) from exc
     return findings

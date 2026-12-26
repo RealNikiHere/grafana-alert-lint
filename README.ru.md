@@ -53,6 +53,7 @@ galint rules/ --opinionated               # плюс вкусовые прове
 galint rules/ --strict                    # предупреждения = ошибки
 galint rules/ --max-file-size 0           # без лимита на размер файла (4 МиБ по умолчанию)
 galint rules/ --ignore GAL001             # не считать GAL001 находкой
+galint rules/ --grafana-url http://localhost:3000   # живые проверки GAL014/GAL015 (GRAFANA_TOKEN или GRAFANA_USER/GRAFANA_PASSWORD)
 python -m grafana_alert_lint rules/       # без установки entry point
 ```
 
@@ -100,6 +101,9 @@ stderr: в CI отдельно видно "правила сломаны син�
 | GAL011 | warning † | `for` короче интервала группы (если `interval` не задан — считаем 1 минуту) — дебаунс меньше шага оценки |
 | GAL012 | error | у правила нет ни `uid`, ни `title` — его нельзя найти или замьютить |
 | GAL013 | error | `interval` группы не разбирается как длительность Grafana или не больше нуля |
+| GAL014 | error | (живая Grafana) правило ссылается на datasource uid, которого нет в Grafana |
+| GAL015 | warning | (живая Grafana) уведомления правила попадают под mute timing из политики и молчат часть времени |
+| GAL015 | error | (живая Grafana) уведомления заглушены круглосуточно или политика ссылается на несуществующий mute timing |
 
 † — вкусовая проверка: молчит без `--opinionated`. Это не про поломку
 провижининга, а про качество алертинга.

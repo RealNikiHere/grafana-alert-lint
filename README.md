@@ -60,6 +60,7 @@ galint rules/ --opinionated               # plus style checks (GAL002/004/008/00
 galint rules/ --strict                    # warnings are errors
 galint rules/ --max-file-size 0           # no size limit (4 MiB by default)
 galint rules/ --ignore GAL001             # do not count GAL001 as a finding
+galint rules/ --grafana-url http://localhost:3000   # live checks GAL014/GAL015 (GRAFANA_TOKEN or GRAFANA_USER/GRAFANA_PASSWORD)
 python -m grafana_alert_lint rules/       # without the entry point
 ```
 
@@ -108,6 +109,9 @@ parsing and for `grep`-ing by check code.
 | GAL011 | warning † | `for` shorter than the group interval (1 minute when `interval` is absent) — debounce shorter than the evaluation step |
 | GAL012 | error | a rule with neither `uid` nor `title` — impossible to find or mute |
 | GAL013 | error | the group `interval` is not a Grafana duration, or is not greater than zero |
+| GAL014 | error | (live Grafana) the rule references a datasource uid that does not exist in Grafana |
+| GAL015 | warning | (live Grafana) the rule's notifications fall under a mute timing from notification policies and stay silent part of the time |
+| GAL015 | error | (live Grafana) notifications are muted around the clock, or a policy references a mute timing that does not exist |
 
 † — style check: silent without `--opinionated`. It is about alerting quality,
 not about broken provisioning.
@@ -121,13 +125,21 @@ integer parts only (`1h30m` is fine, `1.5s` is not).
 Checks read the provisioning structure (`groups[].rules[]`) — the same shape the
 Grafana API returns and that lives under `provisioning/alerting/`.
 
+With `--grafana-url` the linter asks the running Grafana for its datasources,
+mute timings and notification policies (`/api/datasources`,
+`/api/v1/provisioning/mute-timings`, `/api/v1/provisioning/policies`) and adds
+GAL014 and GAL015. A token goes through `--grafana-token` or `GRAFANA_TOKEN`,
+Basic auth through `GRAFANA_USER`/`GRAFANA_PASSWORD`. If Grafana is unreachable
+the run exits 2 and the static report is still printed.
+
 ## What it does NOT check
 
 Honestly, because the rest is not static analysis:
 
 - whether a metric exists and whether its labels are right (needs a live
   Prometheus);
-- whether routing is correct: contact points, mute timings, delivery;
+- whether routing is correct: contact points, mute timings, delivery (GAL015
+  covers only "does the rule fall under a mute timing", not delivery);
 - whether a rule fires on a healthy service because of a wrong threshold — that
   is established by experiment, not by a linter;
 - dashboards and access control;

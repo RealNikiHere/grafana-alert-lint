@@ -3,6 +3,20 @@
 Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
 версии — [SemVer](https://semver.org/lang/ru/).
 
+## [0.2.0] - 2026-12-26
+
+### Добавлено
+
+- Живые проверки против работающей Grafana (`--grafana-url`, токен или Basic):
+  - GAL014 (error) - правило ссылается на datasource uid, которого нет в
+    Grafana: запросы молчат;
+  - GAL015 (warning) - уведомления правила попадают под mute timing из
+    политики и молчат часть времени; error, если круглосуточно или политика
+    ссылается на несуществующий mute timing.
+- Доступ к API: `--grafana-url`, `--grafana-token` (или `GRAFANA_TOKEN`);
+  Basic через `GRAFANA_USER`/`GRAFANA_PASSWORD`. Если Grafana недоступна,
+  код выхода 2, а статический отчёт всё равно печатается.
+
 ## [0.1.0] — 2026-11-24
 
 Первая версия. Ничего не публиковалось, поэтому раздел "Unreleased" не нужен.

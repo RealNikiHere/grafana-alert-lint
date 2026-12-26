@@ -1,7 +1,8 @@
 """CLI: `galint <файлы или каталоги> [--format text|json] [--strict] [--opinionated]`.
 
 Флаги: `--format text|json`, `--strict`, `--opinionated`, `--max-file-size`,
-`--ignore CODES`, `--version`.
+`--ignore CODES`, `--grafana-url URL` (+ `--grafana-token` или `GRAFANA_TOKEN`,
+`GRAFANA_USER`/`GRAFANA_PASSWORD`), `--version`.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from pathlib import Path
 
 from . import __version__
 from .linter import DEFAULT_MAX_FILE_BYTES, Finding, LintError, LintState, lint_path
+from .live import LiveError, LiveState, fetch_live
 
 EXIT_OK = 0
 EXIT_FINDINGS = 1
@@ -168,6 +170,18 @@ def build_parser() -> argparse.ArgumentParser:
         default="",
         help="не считать находками перечисленные коды через запятую (например, GAL001)",
     )
+    parser.add_argument(
+        "--grafana-url",
+        metavar="URL",
+        default=None,
+        help="включить живые проверки (GAL014, GAL015): адрес Grafana, например http://localhost:3000",
+    )
+    parser.add_argument(
+        "--grafana-token",
+        metavar="TOKEN",
+        default=None,
+        help="токен сервис-аккаунта для --grafana-url (по умолчанию из GRAFANA_TOKEN)",
+    )
     parser.add_argument("--version", action="version", version=f"galint {__version__}")
     return parser
 
@@ -180,6 +194,19 @@ def main(argv: list[str] | None = None) -> int:
 
     findings: list[Finding] = []
     state = LintState()  # уникальность uid/title — на весь запуск, а не на файл
+
+    live: LiveState | None = None
+    if args.grafana_url:
+        token = args.grafana_token or os.environ.get("GRAFANA_TOKEN") or None
+        user = None if token else os.environ.get("GRAFANA_USER") or None
+        password = None if token else os.environ.get("GRAFANA_PASSWORD") or None
+        try:
+            live = fetch_live(args.grafana_url, token=token, user=user, password=password)
+        except LiveError as exc:
+            # Живые проверки не выполнились — это ошибка запуска (код 2),
+            # а не "правила чистые": статические находки при этом не теряем.
+            path_errors.append(f"Grafana недоступна: {exc}")
+
     for path in files:
         try:
             findings.extend(
@@ -188,6 +215,7 @@ def main(argv: list[str] | None = None) -> int:
                     state=state,
                     max_bytes=args.max_file_size,
                     opinionated=args.opinionated,
+                    live=live,
                 )
             )
         except LintError as exc:
