@@ -3,7 +3,7 @@
 Матрица orgId × folder, склейка состояния между документами/файлами/CLI,
 уровни и текст сообщений. Существующие тесты `tests/` покрывают базовые
 случаи (1 vs 2, 1.0 vs 1, A/B папки, дубль title в двух группах), здесь —
-нормализация «странных» значений, поведение накопительного `LintState` и
+нормализация "странных" значений, поведение накопительного `LintState` и
 CLI-контракт для предупреждения.
 
 Все тесты фиксируют текущее поведение линтера: код не менялся.
@@ -107,7 +107,7 @@ def test_org_id_absent_collides_with_explicit_one_for_uid():
 @pytest.mark.parametrize("org_id", [1.0, "1", 1, None, True, {"bad": "value"}, ["1"]])
 def test_all_degenerate_org_ids_fall_back_to_org_one(org_id):
     # `1.0`, `"1"`, `None`, `True` и мусор (dict/list) сводятся к организации 1:
-    # правило с тем же uid в группе без orgId — коллизия, а не «другая org».
+    # правило с тем же uid в группе без orgId — коллизия, а не "другая org".
     found = gal007(
         group([rule(uid="dup", title="A")], org_id=org_id),
         group([rule(uid="dup", title="B")]),
@@ -148,7 +148,7 @@ def test_folder_does_not_matter_for_uid_uniqueness():
 
 @pytest.mark.parametrize("folder", ["", None, ABSENT])
 def test_empty_and_missing_folder_are_the_same_folder_for_title(folder):
-    # Отсутствие folder, `folder: ""` и `folder: null` — «корень», одна папка.
+    # Отсутствие folder, `folder: ""` и `folder: null` — "корень", одна папка.
     found = gal007(
         group([rule(uid="a", title="Disk full")], folder=folder),
         group([rule(uid="b", title="Disk full")], name="g2"),
@@ -168,7 +168,7 @@ def test_numeric_folder_matches_its_string_form():
 
 
 def test_non_string_folder_degrades_to_root_folder():
-    # Словарь в folder Grafana не примет; линтер молча считает его «корнем»,
+    # Словарь в folder Grafana не примет; линтер молча считает его "корнем",
     # поэтому title сталкивается с правилом без folder вообще.
     found = gal007(
         group([rule(uid="a", title="Disk full")], folder={"name": "Ops"}),
@@ -308,7 +308,7 @@ def test_lint_path_with_shared_state_catches_cross_file_duplicates_both_ways(tmp
         ("GAL007", "warning"),
     ]
 
-    # Порядок файлов решает, кто «первый»: обратный обход даёт тот же результат.
+    # Порядок файлов решает, кто "первый": обратный обход даёт тот же результат.
     backward = LintState()
     assert [f.code for f in lint_path(second, state=backward) if f.code == "GAL007"] == []
     assert pairs([f for f in lint_path(first, state=backward) if f.code == "GAL007"]) == [
@@ -381,7 +381,7 @@ def test_same_state_accumulates_and_reports_duplicates_on_repeat():
 
 
 def test_state_does_not_leak_between_independent_runs(tmp_path):
-    # Контракт «состояние копится» требует нового LintState на прогон: без него
+    # Контракт "состояние копится" требует нового LintState на прогон: без него
     # повторные вызовы и повторные файлы дают ложные GAL007.
     document = doc(group([rule(uid="x", title="T")]))
     for _ in range(3):

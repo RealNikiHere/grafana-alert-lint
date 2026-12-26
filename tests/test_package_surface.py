@@ -11,10 +11,10 @@
 * `python -m grafana_alert_lint` печатает `galint <версия>` и линтует;
 * console script `galint` объявлен в метаданных и указывает на `cli:main`;
 * пример из README воспроизводится дословно (regression-0003 → код 1 и
-  GAL001, clean.yml → код 0), а все флаги из блока «Использование» реально
+  GAL001, clean.yml → код 0), а все флаги из блока "Использование" реально
   есть в `--help`;
 * документированные коды GAL001..GAL013 (README + docstring модуля) в точности
-  совпадают с реально выдаваемыми, включая уровни и пометку «вкусовая» (`†`);
+  совпадают с реально выдаваемыми, включая уровни и пометку "вкусовая" (`†`);
 * упаковка: `MANIFEST.in` покрывает CHANGELOG и tests, метаданные wheel и
   содержимое sdist (если `dist/` есть).
 
@@ -188,7 +188,7 @@ def readme_code_table() -> dict[str, set[str]]:
 
 
 def readme_dagger_codes() -> set[str]:
-    """Коды, помеченные в README как «вкусовые» (†)."""
+    """Коды, помеченные в README как "вкусовые" (†)."""
     marked: set[str] = set()
     for line in readme_text().splitlines():
         match = re.match(r"^\|\s*(GAL\d{3})\s*\|\s*(error|warning)(\s*†)\s*\|", line)
@@ -430,7 +430,7 @@ def test_readme_clean_fixture_exits_zero():
 
 def test_readme_usage_flags_exist_in_help():
     flags = set(re.findall(r"--[a-z][a-z-]+", readme_usage_block()))
-    assert flags, "в блоке «Использование» не нашлось ни одного флага"
+    assert flags, "в блоке \"Использование\" не нашлось ни одного флага"
     assert "--format" in flags and "--opinionated" in flags
     help_text = cli_module.build_parser().format_help()
     for flag in sorted(flags):

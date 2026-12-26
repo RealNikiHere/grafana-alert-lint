@@ -80,7 +80,7 @@ def test_max_bytes_equal_to_file_size_is_allowed(tmp_path):
 
 
 def test_max_bytes_one_byte_under_file_size_is_rejected(tmp_path):
-    """Файл на байт больше лимита — ошибка чтения, а не «чисто»."""
+    """Файл на байт больше лимита — ошибка чтения, а не "чисто"."""
     path = tmp_path / "rules.yml"
     path.write_text(_group_yaml([_rule_yaml(0)]), encoding="utf-8")
     size = path.stat().st_size
@@ -115,7 +115,7 @@ def test_max_bytes_zero_means_no_limit(tmp_path):
 
 
 def test_max_bytes_none_means_no_limit(tmp_path):
-    """`None` — тоже «без лимита», а не «лимит по умолчанию»."""
+    """`None` — тоже "без лимита", а не "лимит по умолчанию"."""
     path = tmp_path / "big.yml"
     path.write_text(
         "groups: []\n" + "# padding\n" * ((DEFAULT_MAX_FILE_BYTES + 64) // 10),

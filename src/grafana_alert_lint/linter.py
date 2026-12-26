@@ -49,14 +49,14 @@ LEVEL_WARNING = "warning"
 
 # Проверки про качество алертинга, а не про поломку провижининга: по умолчанию
 # молчат, включаются `--opinionated`. Иначе чужой прогон получает десятки
-# «нет severity» и не видит настоящей находки.
+# "нет severity" и не видит настоящей находки.
 STYLE_CHECKS = frozenset({"GAL002", "GAL004", "GAL008", "GAL009", "GAL010", "GAL011"})
 
 # Grafana нумерует организации с 1; в провижининге `orgId` можно не указывать.
 DEFAULT_ORG_ID = "1"
 DEFAULT_FOLDER = ""
 
-# Значения, которые принимает Grafana (KeepLast — «оставить прошлое состояние»).
+# Значения, которые принимает Grafana (KeepLast — "оставить прошлое состояние").
 VALID_NO_DATA_STATES = {"OK", "Alerting", "NoData", "KeepLast"}
 VALID_EXEC_ERR_STATES = {"OK", "Alerting", "Error", "KeepLast"}
 

@@ -4,7 +4,7 @@
 
 * GAL002/004/008/009/010/011 по умолчанию молчат и включаются `--opinionated`;
 * набор `STYLE_CHECKS` — ровно эти шесть кодов (добавили седьмой — тест
-  падает, и никто не «включит» проверку провижининга чужому прогону);
+  падает, и никто не "включит" проверку провижининга чужому прогону);
 * `--opinionated` доходит из CLI до линтера и работает вместе с `--strict`,
   `--format json` и `--ignore`;
 * границы GAL011: равенство `for` и интервала, интервал по умолчанию,
@@ -121,7 +121,7 @@ def test_gal008_reports_empty_severity_and_accepts_numbers():
     assert codes(explicit_empty) == ["GAL008"]
 
     # Число — легальный YAML-скаляр: `severity: 1` Grafana превратит в "1",
-    # поэтому это не находка (проверяется, чтобы поведение не «ужесточили»
+    # поэтому это не находка (проверяется, чтобы поведение не "ужесточили"
     # молча).
     assert codes(lint_document(doc(rule(labels={"severity": 1})), opinionated=True)) == []
 
@@ -167,7 +167,7 @@ def test_gal010_flags_missing_and_invalid_exec_err_state(value, expected_message
         assert codes(lint_document(doc(rule(execErrState=valid)), opinionated=True)) == [], valid
 
 
-# --- GAL011: границы «for короче интервала группы» -----------------------
+# --- GAL011: границы "for короче интервала группы" -----------------------
 
 
 def test_gal011_for_equal_to_interval_is_silent():

@@ -30,7 +30,7 @@ def non_negative_int(text: str) -> int:
     except ValueError:
         raise argparse.ArgumentTypeError(f"{text!r} — не целое число байт") from None
     if value < 0:
-        raise argparse.ArgumentTypeError(f"{text} — отрицательный размер; 0 означает «без лимита»")
+        raise argparse.ArgumentTypeError(f"{text} — отрицательный размер; 0 означает \"без лимита\"")
     return value
 
 
@@ -41,7 +41,7 @@ def collect_paths(targets: list[Path]) -> tuple[list[Path], list[str]]:
     путь внутри, повтор пути): иначе одно правило проверялось бы дважды и
     линтер выдал бы ложный дубль `uid`.
 
-    Каталог, который не читается (нет прав), — это ошибка, а не «чисто»:
+    Каталог, который не читается (нет прав), — это ошибка, а не "чисто":
     иначе CI на таком каталоге молча покажет ноль находок.
     """
     files: list[Path] = []
@@ -85,7 +85,7 @@ def collect_paths(targets: list[Path]) -> tuple[list[Path], list[str]]:
             add(target)
         elif target.exists() or target.is_symlink():
             # FIFO, символьное устройство или битый симлинк: читать нельзя,
-            # но «нет такого файла» — неправда.
+            # но "нет такого файла" — неправда.
             errors.append(
                 f"{target}: не обычный файл (FIFO, устройство или битый симлинк) — пропущен"
             )

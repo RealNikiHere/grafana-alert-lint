@@ -181,7 +181,7 @@ def test_broken_group_interval_is_reported():
     )
     codes_found = codes(findings)
     assert "GAL013" in codes_found
-    assert "GAL011" not in codes_found  # чужое «60s» в сообщении больше не выдумывается
+    assert "GAL011" not in codes_found  # чужое "60s" в сообщении больше не выдумывается
     gal013 = next(f for f in findings if f.code == "GAL013")
     assert gal013.level == "error"
     assert gal013.rule == "(группа)"
