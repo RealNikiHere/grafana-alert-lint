@@ -1,0 +1,105 @@
+# GitLab CI: тот же контур, что .github/workflows/ci.yml (lint + test + package).
+# Публикация в PyPI намеренно не переносится: 0.2.0 пока не выпускается.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+default:
+  image: python:3.12-slim
+  interruptible: true
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+cache:
+  key:
+    files:
+      - pyproject.toml
+  paths:
+    - .cache/pip
+
+stages:
+  - lint
+  - test
+  - package
+
+.rules-main:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+lint:
+  stage: lint
+  extends: .rules-main
+  script:
+    - python -m pip install -e ".[dev]"
+    - ruff check .
+    - ruff format --check .
+
+test:
+  stage: test
+  extends: .rules-main
+  image: python:${PYTHON_VERSION}-slim
+  parallel:
+    matrix:
+      - PYTHON_VERSION: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+  script:
+    - python -m pip install -e ".[dev]"
+    - pytest --junitxml=report.xml
+    - galint tests/fixtures/clean.yml
+    - |
+      set +e
+      out="$(galint tests/fixtures/regression-0003.yml --format json)"
+      rc=$?
+      set -e
+      if [ "$rc" -ne 1 ]; then
+        echo "ожидался код выхода 1, получен $rc"
+        exit 1
+      fi
+      echo "$out" | grep -q '"code": "GAL001"'
+  artifacts:
+    when: always
+    expire_in: 1 week
+    reports:
+      junit: report.xml
+
+package:
+  stage: package
+  extends: .rules-main
+  needs:
+    - job: lint
+      artifacts: false
+    - job: test
+      artifacts: false
+  script:
+    - python -m pip install -e ".[dev]"
+    - python -m pip install build twine
+    - python -m build
+    - python -m twine check --strict dist/*
+    - python -m zipfile -l dist/*.whl > wheel.txt
+    - |
+      for module in __init__.py __main__.py cli.py linter.py; do
+        grep -q "grafana_alert_lint/$module" wheel.txt || {
+          echo "в wheel нет grafana_alert_lint/$module"
+          exit 1
+        }
+      done
+    - python -m venv /tmp/wheel-venv
+    - /tmp/wheel-venv/bin/pip install --quiet dist/*.whl
+    - /tmp/wheel-venv/bin/galint --version
+    - /tmp/wheel-venv/bin/python -m grafana_alert_lint --version
+    - /tmp/wheel-venv/bin/galint tests/fixtures/clean.yml
+    - |
+      tar xzf dist/*.tar.gz
+      cd grafana_alert_lint-*
+      python -m pip install --quiet ".[dev]"
+      python -m pytest -q
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - dist/
+      - wheel.txt
