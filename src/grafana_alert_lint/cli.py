@@ -32,7 +32,7 @@ def non_negative_int(text: str) -> int:
     except ValueError:
         raise argparse.ArgumentTypeError(f"{text!r} — не целое число байт") from None
     if value < 0:
-        raise argparse.ArgumentTypeError(f"{text} — отрицательный размер; 0 означает \"без лимита\"")
+        raise argparse.ArgumentTypeError(f'{text} — отрицательный размер; 0 означает "без лимита"')
     return value
 
 

@@ -47,8 +47,9 @@ class LiveState:
     routes: list[dict[str, Any]] = field(default_factory=list)
 
 
-def _request_json(url: str, *, token: str | None, user: str | None, password: str | None,
-                  timeout: float) -> Any:
+def _request_json(
+    url: str, *, token: str | None, user: str | None, password: str | None, timeout: float
+) -> Any:
     request = urllib.request.Request(url, headers={"Accept": "application/json"})
     if token:
         request.add_header("Authorization", f"Bearer {token}")
@@ -270,4 +271,3 @@ def datasource_refs(rule: dict[str, Any]) -> list[str]:
                     continue
                 uids.append(candidate)
     return uids
-

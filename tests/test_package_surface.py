@@ -331,7 +331,15 @@ def test_lint_path_signature_is_keyword_only_and_quiet_by_default():
 
 def test_lint_rule_signature_is_keyword_only_and_quiet_by_default():
     params = inspect.signature(linter.lint_rule).parameters
-    assert list(params) == ["rule", "path", "group", "index", "group_interval", "opinionated", "live"]
+    assert list(params) == [
+        "rule",
+        "path",
+        "group",
+        "index",
+        "group_interval",
+        "opinionated",
+        "live",
+    ]
     assert params["rule"].kind is inspect.Parameter.POSITIONAL_OR_KEYWORD
     for name in ("path", "group", "index", "group_interval"):
         assert params[name].kind is inspect.Parameter.KEYWORD_ONLY, name
@@ -471,7 +479,7 @@ def test_readme_clean_fixture_exits_zero():
 
 def test_readme_usage_flags_exist_in_help():
     flags = set(re.findall(r"--[a-z][a-z-]+", readme_usage_block()))
-    assert flags, "в блоке \"Использование\" не нашлось ни одного флага"
+    assert flags, 'в блоке "Использование" не нашлось ни одного флага'
     assert "--format" in flags and "--opinionated" in flags
     help_text = cli_module.build_parser().format_help()
     for flag in sorted(flags):
